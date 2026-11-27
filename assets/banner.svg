@@ -44,7 +44,7 @@
   <g><circle r="9" fill="#fbbf24" opacity=".25"/><circle r="4.5" fill="#fbbf24"/>
     <animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath xlink:href="#arcTop"/></animateMotion></g>
   <g><circle r="9" fill="#f472b6" opacity=".25"/><circle r="4.5" fill="#f472b6"/>
-    <animateMotion dur="3.2s" begin="1.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath xlink:href="#arcBot"/></animateMotion></g>
+    <animateMotion dur="3.2s" begin="-1.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath xlink:href="#arcBot"/></animateMotion></g>
   <text x="480" y="132" text-anchor="middle" font-size="12" fill="#fde68a">Tern'den ücretsiz Zen modeline →</text>
   <text x="480" y="236" text-anchor="middle" font-size="12" fill="#fbcfe8">← TernMCP_ask: Tern'in hafızası ve araçları</text>
 
