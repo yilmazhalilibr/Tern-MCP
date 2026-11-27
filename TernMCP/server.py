@@ -1,4 +1,4 @@
-"""TernMCP: lets any MCP client (OpenCode, Antigravity, Claude Desktop, Cursor...) ask Tern/omp.
+"""TernMCP: lets any MCP client (OpenCode, Claude Desktop, Cursor...) ask Tern/omp.
 
 Direction is always client -> omp. omp never calls the client's own models.
 
@@ -12,7 +12,7 @@ Usage:  python server.py [omp flags...]
                     A model that errors is benched for an hour, so calls don't keep hitting a dead model.
   TERN_MCP_TIMEOUT  seconds per call (default 280; keep it below the client's tool timeout)
   Every run gets omp-overlay.yml (one retry, no silent fallback to another model) and runs one at a time
-  across all clients (run.lock), so OpenCode web, TUI and Antigravity can't stack requests.
+  across all clients (run.lock), so OpenCode web, TUI and other clients can't stack requests.
   A run that times out, is cancelled by the client (notifications/cancelled) or loses its client (stdin
   closed) is stopped together with everything it started.
   Sessions live in ./sessions so ask(session=...) can continue a conversation.
@@ -20,9 +20,8 @@ Usage:  python server.py [omp flags...]
 
 Client configs (server name "TernMCP"):
   OpenCode     injected by ~/.config/opencode/plugin/tern.js (tool shows as TernMCP_ask)
-  Antigravity  ~/.gemini/antigravity/mcp_config.json
+  Claude Desktop / Cursor: their "mcpServers" config
     {"mcpServers": {"TernMCP": {"command": "python", "args": ["C:\\Users\\<user>\\TernMCP\\server.py"]}}}
-  Claude Desktop / Cursor: same "mcpServers" shape.
 """
 import contextlib, json, msvcrt, os, re, subprocess, sys, tempfile, threading, time
 
