@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 560" width="960" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <style>
+    .flow{stroke-dasharray:4 10;animation:flow 1.4s linear infinite}
+    @keyframes flow{to{stroke-dashoffset:-14}}
+    .up{animation:up .9s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes up{from{opacity:0;transform:translateY(10px)}}
+    .blink{animation:blink 1s steps(1) infinite}
+    @keyframes blink{50%{opacity:0}}
+    .nd{stroke-width:1.5;stroke-opacity:.5}
+    .n1{animation:n1 14s linear infinite}.n2{animation:n2 14s linear infinite}.n3{animation:n3 14s linear infinite}
+    .n4{animation:n4 14s linear infinite}.n5{animation:n5 14s linear infinite}.n6{animation:n6 14s linear infinite}
+    .n7{animation:n7 14s linear infinite}
+    @keyframes n1{0%,100%{stroke-width:3.5;stroke-opacity:1}4%,96%{stroke-width:1.5;stroke-opacity:.5}}
+    @keyframes n2{0%,3%,10%,90%,97%,100%{stroke-width:1.5;stroke-opacity:.5}6.6%,93.4%{stroke-width:3.5;stroke-opacity:1}}
+    @keyframes n3{0%,13%,20%,80%,87%,100%{stroke-width:1.5;stroke-opacity:.5}16.8%,83.2%{stroke-width:3.5;stroke-opacity:1}}
+    @keyframes n4{0%,22%,29%,71%,78%,100%{stroke-width:1.5;stroke-opacity:.5}25.6%,74.4%{stroke-width:3.5;stroke-opacity:1}}
+    @keyframes n5{0%,27.5%,34.5%,65.5%,72.5%,100%{stroke-width:1.5;stroke-opacity:.5}31%,69%{stroke-width:3.5;stroke-opacity:1}}
+    @keyframes n6{0%,36.5%,43%,57%,63.5%,100%{stroke-width:1.5;stroke-opacity:.5}39.8%,60.2%{stroke-width:3.5;stroke-opacity:1}}
+    @keyframes n7{0%,46%,54%,100%{stroke-width:1.5;stroke-opacity:.5}50%{stroke-width:3.5;stroke-opacity:1}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120"/><stop offset=".55" stop-color="#16123a"/><stop offset="1" stop-color="#0c2e3f"/>
+    </linearGradient>
+    <path id="ring" d="M110,300 A370,170 0 1,1 850,300 A370,170 0 1,1 110,300"/>
+  </defs>
+  <rect width="960" height="560" rx="20" fill="url(#bg)"/>
+
+  <text x="480" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#f8fafc">Tern ↔ OpenCode köprüsü</text>
+  <text x="480" y="64" text-anchor="middle" font-size="13" fill="#94a3b8">Tern'de seçilen ücretsiz OpenCode modeli, Tern'in hafızasına ve araçlarına TernMCP üzerinden geri ulaşır</text>
+
+  <use xlink:href="#ring" fill="none" stroke="#334155" stroke-width="2"/>
+  <use xlink:href="#ring" fill="none" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2" class="flow"/>
+  <text x="40" y="388" font-size="11" font-style="italic" fill="#64748b">aynı hafıza</text>
+  <text x="40" y="403" font-size="11" font-style="italic" fill="#64748b">ve skill'ler</text>
+
+  <!-- request travels 1 → 7, then the answer comes back 7 → 1 -->
+  <g>
+    <circle r="11" fill="#38bdf8" opacity=".25"/><circle r="5" fill="#38bdf8"/>
+    <animateMotion dur="14s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0.8838;0.8838" keyTimes="0;0.5;1"><mpath xlink:href="#ring"/></animateMotion>
+    <animate attributeName="opacity" values="1;0" keyTimes="0;0.5" calcMode="discrete" dur="14s" repeatCount="indefinite"/>
+  </g>
+  <g>
+    <circle r="11" fill="#f472b6" opacity=".25"/><circle r="5" fill="#f472b6"/>
+    <animateMotion dur="14s" repeatCount="indefinite" calcMode="linear" keyPoints="0.8838;0.8838;0" keyTimes="0;0.5;1"><mpath xlink:href="#ring"/></animateMotion>
+    <animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="14s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- nodes -->
+  <g text-anchor="middle">
+    <g class="up">
+      <rect x="18" y="270" width="184" height="60" rx="14" fill="#0f172a" stroke="#38bdf8" class="nd n1"/>
+      <text x="110" y="297" font-size="14" font-weight="700" fill="#38bdf8">Tern sohbeti</text>
+      <text x="110" y="317" font-size="11.5" fill="#94a3b8">tern-mcp/big-pickle</text>
+      <circle cx="18" cy="270" r="11" fill="#38bdf8"/><text x="18" y="274" font-size="11" font-weight="700" fill="#0b1120">1</text>
+    </g>
+    <g class="up" style="animation-delay:.08s">
+      <rect x="157" y="137" width="184" height="60" rx="14" fill="#0f172a" stroke="#a78bfa" class="nd n2"/>
+      <text x="249" y="164" font-size="14" font-weight="700" fill="#a78bfa">opencode-link.js</text>
+      <text x="249" y="184" font-size="11.5" fill="#94a3b8">omp sağlayıcı uzantısı</text>
+      <circle cx="157" cy="137" r="11" fill="#a78bfa"/><text x="157" y="141" font-size="11" font-weight="700" fill="#0b1120">2</text>
+    </g>
+    <g class="up" style="animation-delay:.16s">
+      <rect x="470" y="104" width="184" height="60" rx="14" fill="#0f172a" stroke="#34d399" class="nd n3"/>
+      <text x="562" y="131" font-size="14" font-weight="700" fill="#34d399">OpenCode :6274</text>
+      <text x="562" y="151" font-size="11.5" fill="#94a3b8">serve · web arayüzü</text>
+      <circle cx="470" cy="104" r="11" fill="#34d399"/><text x="470" y="108" font-size="11" font-weight="700" fill="#0b1120">3</text>
+    </g>
+    <g class="up" style="animation-delay:.24s">
+      <rect x="721" y="196" width="184" height="60" rx="14" fill="#0f172a" stroke="#fbbf24" class="nd n4"/>
+      <text x="813" y="223" font-size="14" font-weight="700" fill="#fbbf24">Zen ücretsiz model</text>
+      <text x="813" y="243" font-size="11.5" fill="#94a3b8">big-pickle · deepseek-free</text>
+      <circle cx="721" cy="196" r="11" fill="#fbbf24"/><text x="721" y="200" font-size="11" font-weight="700" fill="#0b1120">4</text>
+    </g>
+    <g class="up" style="animation-delay:.32s">
+      <rect x="721" y="344" width="184" height="60" rx="14" fill="#0f172a" stroke="#fb923c" class="nd n5"/>
+      <text x="813" y="371" font-size="14" font-weight="700" fill="#fb923c">TernMCP_ask</text>
+      <text x="813" y="391" font-size="11.5" fill="#94a3b8">OpenCode'un Tern aracı</text>
+      <circle cx="721" cy="344" r="11" fill="#fb923c"/><text x="721" y="348" font-size="11" font-weight="700" fill="#0b1120">5</text>
+    </g>
+    <g class="up" style="animation-delay:.4s">
+      <rect x="470" y="436" width="184" height="60" rx="14" fill="#0f172a" stroke="#f472b6" class="nd n6"/>
+      <text x="562" y="463" font-size="14" font-weight="700" fill="#f472b6">server.py · TernMCP</text>
+      <text x="562" y="483" font-size="11.5" fill="#94a3b8">kilit · zaman aşımı · iptal</text>
+      <circle cx="470" cy="436" r="11" fill="#f472b6"/><text x="470" y="440" font-size="11" font-weight="700" fill="#0b1120">6</text>
+    </g>
+    <g class="up" style="animation-delay:.48s">
+      <rect x="157" y="403" width="184" height="60" rx="14" fill="#0f172a" stroke="#60a5fa" class="nd n7"/>
+      <text x="249" y="430" font-size="14" font-weight="700" fill="#60a5fa">omp -p · Tern ajanı</text>
+      <text x="249" y="450" font-size="11.5" fill="#94a3b8">hafıza · skill · bash · edit</text>
+      <circle cx="157" cy="403" r="11" fill="#60a5fa"/><text x="157" y="407" font-size="11" font-weight="700" fill="#0b1120">7</text>
+    </g>
+  </g>
+
+  <!-- what keeps the link healthy -->
+  <g class="up" style="animation-delay:.6s">
+    <rect x="335" y="204" width="290" height="52" rx="12" fill="#0f172a" fill-opacity=".85" stroke="#1e293b"/>
+    <rect x="335" y="204" width="5" height="52" rx="2" fill="#34d399"/>
+    <text x="353" y="226" font-size="13.5" font-weight="700" fill="#e2e8f0">plugin/tern.js</text>
+    <text x="353" y="245" font-size="11.5" fill="#94a3b8">kurallar · skill'ler · ajanlar · MCP'ler → OpenCode</text>
+  </g>
+  <g class="up" style="animation-delay:.7s">
+    <rect x="335" y="266" width="290" height="52" rx="12" fill="#0f172a" fill-opacity=".85" stroke="#1e293b"/>
+    <rect x="335" y="266" width="5" height="52" rx="2" fill="#fbbf24"/>
+    <text x="353" y="288" font-size="13.5" font-weight="700" fill="#e2e8f0">logs/tern-link.jsonl</text>
+    <rect x="486" y="277" width="7" height="14" fill="#fbbf24" class="blink"/>
+    <text x="353" y="307" font-size="11.5" fill="#94a3b8">link · server · plugin: tek zaman çizelgesi</text>
+  </g>
+  <g class="up" style="animation-delay:.8s">
+    <rect x="335" y="328" width="290" height="52" rx="12" fill="#0f172a" fill-opacity=".85" stroke="#1e293b"/>
+    <rect x="335" y="328" width="5" height="52" rx="2" fill="#f472b6"/>
+    <text x="353" y="350" font-size="13.5" font-weight="700" fill="#e2e8f0">doctor.py</text>
+    <text x="353" y="369" font-size="11.5" fill="#94a3b8">tek komut sağlık kontrolü · 0 model isteği</text>
+  </g>
+
+  <g font-size="12" fill="#cbd5e1">
+    <circle cx="243" cy="531" r="5" fill="#38bdf8"/><text x="255" y="535">istek: Tern → OpenCode → TernMCP → Tern ajanı</text>
+    <circle cx="570" cy="531" r="5" fill="#f472b6"/><text x="582" y="535">cevap: aynı yoldan geri</text>
+  </g>
+</svg>

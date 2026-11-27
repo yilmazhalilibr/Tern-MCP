@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <style>
+    .up{animation:up .9s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes up{from{opacity:0;transform:translateY(10px)}}
+    .flow{stroke-dasharray:4 8;animation:flow 1s linear infinite}
+    @keyframes flow{to{stroke-dashoffset:-12}}
+    .blink{animation:blink 1s steps(1) infinite}
+    @keyframes blink{50%{opacity:0}}
+    .mono{font-family:Cascadia Mono, Consolas, Menlo, monospace}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120"/><stop offset=".55" stop-color="#16123a"/><stop offset="1" stop-color="#0c2e3f"/>
+    </linearGradient>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="20" fill="url(#bg)"/>
+
+  <text x="40" y="46" font-size="22" font-weight="700" fill="#f8fafc">Kurulum</text>
+  <text x="152" y="46" font-size="13" fill="#94a3b8">bir kere, iki dakika</text>
+
+  <g text-anchor="start">
+    <g class="up">
+      <rect x="40" y="68" width="260" height="120" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-opacity=".7" stroke-width="1.5"/>
+      <circle cx="40" cy="68" r="13" fill="#38bdf8"/><text x="40" y="73" text-anchor="middle" font-size="13" font-weight="800" fill="#0b1120">1</text>
+      <text x="62" y="100" font-size="16" font-weight="700" fill="#38bdf8">İndir</text>
+      <rect x="58" y="114" width="226" height="26" rx="6" fill="#020617"/>
+      <text x="68" y="132" font-size="11.5" class="mono" fill="#e2e8f0"><tspan fill="#4ade80">&gt;</tspan> git clone …/Tern-MCP</text>
+      <text x="62" y="166" font-size="12.5" fill="#94a3b8">ya da GitHub: Code › Download ZIP</text>
+    </g>
+    <line x1="306" y1="128" x2="344" y2="128" stroke="#64748b" stroke-width="2" class="flow" marker-end="url(#ah)"/>
+    <g class="up" style="animation-delay:.15s">
+      <rect x="350" y="68" width="260" height="120" rx="14" fill="#0f172a" stroke="#a78bfa" stroke-opacity=".7" stroke-width="1.5"/>
+      <circle cx="350" cy="68" r="13" fill="#a78bfa"/><text x="350" y="73" text-anchor="middle" font-size="13" font-weight="800" fill="#0b1120">2</text>
+      <text x="372" y="100" font-size="16" font-weight="700" fill="#a78bfa">Kur.cmd</text>
+      <text x="372" y="124" font-size="12.5" fill="#cbd5e1">çift tıkla · 5 dosya kopyalanır</text>
+      <text x="372" y="146" font-size="12.5" fill="#94a3b8">eski dosyalar → .bak</text>
+      <text x="372" y="168" font-size="12.5" fill="#94a3b8">eksik araç varsa uyarır</text>
+    </g>
+    <line x1="616" y1="128" x2="654" y2="128" stroke="#64748b" stroke-width="2" class="flow" marker-end="url(#ah)"/>
+    <g class="up" style="animation-delay:.3s">
+      <rect x="660" y="68" width="260" height="120" rx="14" fill="#0f172a" stroke="#f472b6" stroke-opacity=".7" stroke-width="1.5"/>
+      <circle cx="660" cy="68" r="13" fill="#f472b6"/><text x="660" y="73" text-anchor="middle" font-size="13" font-weight="800" fill="#0b1120">3</text>
+      <text x="682" y="100" font-size="16" font-weight="700" fill="#f472b6">Tern'de yeni oturum</text>
+      <rect x="682" y="114" width="20" height="20" rx="5" fill="#e5487a"/><text x="692" y="128" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">TM</text>
+      <text x="710" y="129" font-size="12" class="mono" fill="#e2e8f0">tern-mcp/big-pickle</text>
+      <text x="682" y="166" font-size="12.5" fill="#94a3b8">model seçicide seç, yaz</text>
+    </g>
+  </g>
+
+  <line x1="40" y1="222" x2="920" y2="222" stroke="#1e293b"/>
+
+  <text x="40" y="262" font-size="22" font-weight="700" fill="#f8fafc">Güncelleme</text>
+  <text x="182" y="262" font-size="13" fill="#94a3b8">ayarların korunur</text>
+
+  <g class="up" style="animation-delay:.45s">
+    <rect x="40" y="282" width="200" height="52" rx="12" fill="#020617" stroke="#334155"/>
+    <text x="58" y="314" font-size="13" class="mono" fill="#e2e8f0"><tspan fill="#4ade80">&gt;</tspan> git pull</text>
+    <rect x="150" y="303" width="7" height="14" fill="#4ade80" class="blink"/>
+  </g>
+  <line x1="246" y1="308" x2="284" y2="308" stroke="#64748b" stroke-width="2" class="flow" marker-end="url(#ah)"/>
+  <g class="up" style="animation-delay:.55s">
+    <rect x="290" y="282" width="200" height="52" rx="12" fill="#0f172a" stroke="#a78bfa" stroke-opacity=".7"/>
+    <text x="308" y="306" font-size="14" font-weight="700" fill="#a78bfa">Kur.cmd</text>
+    <text x="308" y="324" font-size="11.5" fill="#94a3b8">eski sunucuyu kapatır</text>
+  </g>
+  <line x1="496" y1="308" x2="534" y2="308" stroke="#64748b" stroke-width="2" class="flow" marker-end="url(#ah)"/>
+  <g class="up" style="animation-delay:.65s">
+    <rect x="540" y="282" width="200" height="52" rx="12" fill="#0f172a" stroke="#f472b6" stroke-opacity=".7"/>
+    <text x="558" y="306" font-size="14" font-weight="700" fill="#f472b6">yeni Tern oturumu</text>
+    <text x="558" y="324" font-size="11.5" fill="#94a3b8">sunucu yeni sürümle açılır</text>
+  </g>
+  <g class="up" style="animation-delay:.75s">
+    <rect x="760" y="282" width="160" height="52" rx="12" fill="#0f172a" stroke="#34d399" stroke-opacity=".7"/>
+    <text x="778" y="306" font-size="13" font-weight="700" fill="#34d399">dokunulmaz</text>
+    <text x="778" y="324" font-size="11.5" class="mono" fill="#94a3b8">models.txt · logs</text>
+  </g>
+
+  <text x="40" y="372" font-size="12.5" fill="#64748b">ZIP ile kurduysan: yeni ZIP'i aynı klasöre aç, sonra yine Kur.cmd.   Kontrol: python %USERPROFILE%\TernMCP\doctor.py</text>
+</svg>

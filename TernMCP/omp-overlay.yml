@@ -1,0 +1,6 @@
+# Applied to every TernMCP omp run (--config overlay).
+# One retry at most, and no silent switch to another model: a dead model returns an error
+# instead of quietly spending another provider's quota (e.g. Opus).
+retry:
+  maxRetries: 1
+  modelFallback: false

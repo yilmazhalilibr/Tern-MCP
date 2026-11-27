@@ -1,0 +1,46 @@
+# Tern-MCP kurulumu: dosyalari ev klasorune kopyalar. Ayni adli eski dosya varsa .bak olarak saklanir.
+# Calistirma: Kur.cmd'ye cift tikla ya da  powershell -ExecutionPolicy Bypass -File install.ps1
+param([string]$To = $env:USERPROFILE)
+$ErrorActionPreference = "Stop"
+
+foreach ($cmd in "python", "omp", "opencode") {
+    if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
+        Write-Warning "$cmd bulunamadi (PATH). README.md > Gerekenler"
+    }
+}
+$oc = Get-Command opencode -ErrorAction SilentlyContinue
+if ($oc -and -not ((& opencode --version) -match '^1\.')) {
+    Write-Warning "OpenCode $(& opencode --version) bulundu; eklenti 1.x ister:  npm i -g opencode-ai@1"
+}
+
+$files = [ordered]@{
+    "TernMCP\server.py"               = "TernMCP\server.py"
+    "TernMCP\doctor.py"               = "TernMCP\doctor.py"
+    "TernMCP\omp-overlay.yml"         = "TernMCP\omp-overlay.yml"
+    "opencode\plugin\tern.js"         = ".config\opencode\plugin\tern.js"
+    "omp\extensions\opencode-link.js" = ".omp\agent\extensions\opencode-link.js"
+}
+# models.txt (your TernMCP model list) is never shipped, so an update keeps it
+foreach ($f in $files.GetEnumerator()) {
+    $dst = Join-Path $To $f.Value
+    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+    if (Test-Path $dst) { Copy-Item $dst "$dst.bak" -Force }
+    Copy-Item (Join-Path $PSScriptRoot $f.Key) $dst -Force
+    Write-Host "ok  $dst"
+}
+New-Item -ItemType Directory -Force (Join-Path $To "TernMCP\logs"), (Join-Path $To "TernMCP\sessions") | Out-Null
+
+# a running OpenCode server keeps the old tern.js/server.py; stop it and the next Tern session starts it again
+if ($To -eq $env:USERPROFILE) {
+    Get-NetTCPConnection -LocalPort 6274 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+        $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
+        if ($p -and $p.ProcessName -like "opencode*") {
+            Stop-Process -Id $p.Id -Force
+            Write-Host "OpenCode sunucusu (6274) kapatildi; yeni Tern oturumunda guncel haliyle acilir."
+        }
+    }
+}
+
+Write-Host ""
+Write-Host "Kuruldu. Tern'de yeni oturum ac: model listesinde 'tern-mcp' (TM) gorunur."
+Write-Host "Kontrol: python `"$To\TernMCP\doctor.py`""
