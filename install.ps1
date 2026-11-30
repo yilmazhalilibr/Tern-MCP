@@ -38,10 +38,19 @@ if (Test-Path $ag) {
         $raw = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw -Encoding UTF8 } else { "" }
         $cfg = if ($raw -and $raw.Trim()) { $raw | ConvertFrom-Json } else { [pscustomobject]@{} }
         if (-not $cfg.mcpServers) { $cfg | Add-Member mcpServers ([pscustomobject]@{}) -Force }
+        $server = [string](Join-Path $To "TernMCP\server.py")
+        $old = $cfg.mcpServers.TernMCP
+        if ($old) {
+            # keep the user's entry (extra args such as --max-cost, env); only point it at this server.py
+            if ($old.args) { $old.args[0] = $server } else { $old | Add-Member args @($server) -Force }
+        } else {
+            $old = [pscustomobject]@{ command = "python"; args = @($server) }
+            $cfg.mcpServers | Add-Member TernMCP $old
+        }
         # Antigravity's default tool timeout (180 s) is shorter than one Tern run (server.py stops it at 280 s)
-        $entry = [pscustomobject]@{ command = "python"; args = @([string](Join-Path $To "TernMCP\server.py")); timeoutSeconds = 300 }
-        $cfg.mcpServers | Add-Member TernMCP $entry -Force
-        if (Test-Path $cfgPath) { Copy-Item $cfgPath "$cfgPath.bak" -Force }
+        if (-not $old.timeoutSeconds) { $old | Add-Member timeoutSeconds 300 -Force }
+        # .bak = the file before the first Kur.cmd run; later runs must not overwrite it
+        if ((Test-Path $cfgPath) -and -not (Test-Path "$cfgPath.bak")) { Copy-Item $cfgPath "$cfgPath.bak" }
         # no BOM: Antigravity's language server is Go, and Go's JSON decoder rejects a BOM
         [IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
         Write-Host "ok  $cfgPath (Antigravity: TernMCP; Antigravity'yi yeniden baslat)"
