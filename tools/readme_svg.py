@@ -16,6 +16,10 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 # newest first. kind: new | fix | change. Each item: (kind, Turkish, English)
 CHANGES = [
+    ("1.2.0", "2026-11-30", [
+        ("new", "Antigravity desteği: Kur.cmd TernMCP'yi Antigravity'nin MCP ayarına kendisi ekler",
+         "Antigravity support: Kur.cmd adds TernMCP to Antigravity's MCP settings by itself"),
+    ]),
     ("1.1.0", "2026-11-27", [
         ("new", "README artık tek bir görsel: Türkçe ve İngilizce iki sayfa", "README is now one picture: a Turkish and an English page"),
         ("new", "Sürüm notları: her güncellemede ne değiştiği burada", "Release notes: what changed in every update shows up here"),
@@ -308,8 +312,8 @@ def update_notes(y):
                   "**Kur.cmd** replaces the 5 files and keeps the old ones as `.bak`.")),
         (PINK, ("Çalışan OpenCode sunucusunu (port 6274) kapatır; yoksa eski `tern.js` ve `server.py` ile çalışmaya devam ederdi. Tern'de açtığın ilk yeni oturumda yeni sürümle kendiliğinden açılır.",
                 "It stops the running OpenCode server (port 6274), which would otherwise keep running the old `tern.js` and `server.py`. Your next new Tern session starts it again on the new version.")),
-        (GREEN, ("**Dokunulmayanlar:** `TernMCP\\models.txt`, `TernMCP\\logs`, `TernMCP\\sessions`, OpenCode ve Tern ayarların.",
-                 "**Never touched:** `TernMCP\\models.txt`, `TernMCP\\logs`, `TernMCP\\sessions`, your OpenCode and Tern settings.")),
+        (GREEN, ("**Dokunulmayanlar:** `TernMCP\\models.txt`, `TernMCP\\logs`, `TernMCP\\sessions`, OpenCode ve Tern ayarların. Antigravity'nin `mcp_config.json` dosyasında yalnızca `TernMCP` girdisi yazılır, eski dosya `.bak` olur.",
+                 "**Never touched:** `TernMCP\\models.txt`, `TernMCP\\logs`, `TernMCP\\sessions`, your OpenCode and Tern settings. In Antigravity's `mcp_config.json` only the `TernMCP` entry is written; the old file becomes `.bak`.")),
         (AMBER, ("`tern.js` içinde elle bir şey değiştirdiysen (ör. `--max-cost`) yeni dosyada tekrar yap; eski hali `tern.js.bak` dosyasında.",
                  "Changed something by hand in `tern.js` (e.g. `--max-cost`)? Redo it in the new file; the old one is `tern.js.bak`.")),
         (BLUE, ("**Kontrol:** `python %USERPROFILE%\\TernMCP\\doctor.py` - her satır ok, bilgi, UYARI ya da HATA; sorun yoksa son satır \"SONUÇ: 0 hata, 0 uyarı (sorun yok)\".",
@@ -356,10 +360,10 @@ def settings(y):
                                  "`\"--max-cost\", \"0.25\"` in `tern.js` (US dollars). Stops a paid model from spending more than that in one TernMCP call.")), IW, 14)
     out.append(p2)
     cy += 32 + h2 + 30
-    out.append(f'<text x="{M}" y="{cy + 18}" font-size="18" font-weight="700" fill="{VIOLET}">{esc(t(("Başka MCP istemcileri (Claude Desktop, Cursor ...)", "Other MCP clients (Claude Desktop, Cursor ...)")))}</text>')
+    out.append(f'<text x="{M}" y="{cy + 18}" font-size="18" font-weight="700" fill="{VIOLET}">{esc(t(("Başka MCP istemcileri (Antigravity, Claude Desktop, Cursor ...)", "Other MCP clients (Antigravity, Claude Desktop, Cursor ...)")))}</text>')
     p3, h3 = para(M, cy + 32, t((
-        "İstemcinin `mcpServers` ayarına ekle (kopyalanabilir hâli bu görselin altında). Bu hâliyle Tern yalnızca dosya okur; tam yetki (bash, düzenleme, hafıza) için `args` sonuna `\"--max-cost\", \"0.25\"` ekle. Antigravity desteği daha sonra eklenecek.",
-        "Add this to the client's `mcpServers` setting (a copyable version is below this picture). As is, Tern only reads files; for full power (bash, edits, memory) append `\"--max-cost\", \"0.25\"` to `args`. Antigravity support comes later.")),
+        "İstemcinin `mcpServers` ayarına ekle (kopyalanabilir hâli bu görselin altında). Bu hâliyle Tern yalnızca dosya okur; tam yetki (bash, düzenleme, hafıza) için `args` sonuna `\"--max-cost\", \"0.25\"` ekle. Antigravity'ye Kur.cmd kendisi ekler (`%USERPROFILE%\\.gemini\\config\\mcp_config.json`, `\"timeoutSeconds\": 300` ile: Antigravity'nin varsayılan 180 sn süresi bir Tern işine yetmez); sonra Antigravity'yi yeniden başlat.",
+        "Add this to the client's `mcpServers` setting (a copyable version is below this picture). As is, Tern only reads files; for full power (bash, edits, memory) append `\"--max-cost\", \"0.25\"` to `args`. Kur.cmd adds it to Antigravity by itself (`%USERPROFILE%\\.gemini\\config\\mcp_config.json`, with `\"timeoutSeconds\": 300`: Antigravity's default 180 s is too short for a Tern run); restart Antigravity afterwards.")),
         IW - 470, 14)
     user = t(("<kullanıcı>", "<user>"))
     c3, ch3 = code(M + IW - 440, cy + 34, 440, ['{ "mcpServers": {', '  "TernMCP": {', '    "command": "python",',
@@ -403,7 +407,9 @@ def trouble(y):
 def footer(y):
     w = (IW - 20) / 2
     rm, rh = para(M + 22, y + 44, t(("Şunları sil:", "Delete:")) + " `%USERPROFILE%\\TernMCP` · `%USERPROFILE%\\.config\\opencode\\plugin\\tern.js` · "
-                  "`%USERPROFILE%\\.omp\\agent\\extensions\\opencode-link.js`", w - 44, 13.5)
+                  "`%USERPROFILE%\\.omp\\agent\\extensions\\opencode-link.js` · "
+                  + t(("Antigravity'de `%USERPROFILE%\\.gemini\\config\\mcp_config.json` içindeki `TernMCP` girdisi",
+                       "in Antigravity, the `TernMCP` entry of `%USERPROFILE%\\.gemini\\config\\mcp_config.json`")), w - 44, 13.5)
     lic, lh = para(M + w + 42, y + 44, t(("MIT lisansı. Bu proje OpenCode'un ya da Tern'in resmî bir parçası değildir.",
                                           "MIT license. This project is not an official part of OpenCode or Tern.")), w - 44, 13.5)
     h = max(rh, lh) + 64

@@ -1,4 +1,4 @@
-"""TernMCP: lets any MCP client (OpenCode, Claude Desktop, Cursor...) ask Tern/omp.
+"""TernMCP: lets any MCP client (OpenCode, Antigravity, Claude Desktop, Cursor...) ask Tern/omp.
 
 Direction is always client -> omp. omp never calls the client's own models.
 
@@ -20,6 +20,8 @@ Usage:  python server.py [omp flags...]
 
 Client configs (server name "TernMCP"):
   OpenCode     injected by ~/.config/opencode/plugin/tern.js (tool shows as TernMCP_ask)
+  Antigravity  ~/.gemini/config/mcp_config.json, written by install.ps1; needs "timeoutSeconds": 300
+               (its default tool timeout is 180 s, shorter than TERN_MCP_TIMEOUT)
   Claude Desktop / Cursor: their "mcpServers" config
     {"mcpServers": {"TernMCP": {"command": "python", "args": ["C:\\Users\\<user>\\TernMCP\\server.py"]}}}
 """

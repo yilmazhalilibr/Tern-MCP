@@ -37,7 +37,7 @@ anthropic/claude-haiku-5-5
 google/gemini-3.5-flash
 ```
 
-**Other MCP clients** (Claude Desktop, Cursor; put your user name in place of `<user>`):
+**Other MCP clients** (Claude Desktop, Cursor; put your user name in place of `<user>`). Kur.cmd adds it to Antigravity by itself (`%USERPROFILE%\.gemini\config\mcp_config.json`, plus `"timeoutSeconds": 300`); restart Antigravity afterwards.
 
 ```json
 {

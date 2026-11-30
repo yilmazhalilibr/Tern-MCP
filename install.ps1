@@ -30,6 +30,26 @@ foreach ($f in $files.GetEnumerator()) {
 }
 New-Item -ItemType Directory -Force (Join-Path $To "TernMCP\logs"), (Join-Path $To "TernMCP\sessions") | Out-Null
 
+# Antigravity: add TernMCP (read-only) to its global MCP config; its other servers stay as they are
+$ag = Join-Path $To ".gemini\config"
+if (Test-Path $ag) {
+    $cfgPath = Join-Path $ag "mcp_config.json"
+    try {
+        $raw = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw -Encoding UTF8 } else { "" }
+        $cfg = if ($raw -and $raw.Trim()) { $raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+        if (-not $cfg.mcpServers) { $cfg | Add-Member mcpServers ([pscustomobject]@{}) -Force }
+        # Antigravity's default tool timeout (180 s) is shorter than one Tern run (server.py stops it at 280 s)
+        $entry = [pscustomobject]@{ command = "python"; args = @([string](Join-Path $To "TernMCP\server.py")); timeoutSeconds = 300 }
+        $cfg.mcpServers | Add-Member TernMCP $entry -Force
+        if (Test-Path $cfgPath) { Copy-Item $cfgPath "$cfgPath.bak" -Force }
+        # no BOM: Antigravity's language server is Go, and Go's JSON decoder rejects a BOM
+        [IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
+        Write-Host "ok  $cfgPath (Antigravity: TernMCP; Antigravity'yi yeniden baslat)"
+    } catch {
+        Write-Warning "Antigravity ayari yazilamadi ($cfgPath): $_  README > Baska MCP istemcileri"
+    }
+}
+
 # a running OpenCode server keeps the old tern.js/server.py; stop it and the next Tern session starts it again
 if ($To -eq $env:USERPROFILE) {
     Get-NetTCPConnection -LocalPort 6274 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {

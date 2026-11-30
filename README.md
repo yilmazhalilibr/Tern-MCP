@@ -37,7 +37,7 @@ anthropic/claude-haiku-5-5
 google/gemini-3.5-flash
 ```
 
-**Başka MCP istemcileri** (Claude Desktop, Cursor; `<kullanıcı>` yerine kendi kullanıcı adın):
+**Başka MCP istemcileri** (Claude Desktop, Cursor; `<kullanıcı>` yerine kendi kullanıcı adın). Antigravity'ye Kur.cmd kendisi ekler (`%USERPROFILE%\.gemini\config\mcp_config.json`, `"timeoutSeconds": 300` ile); sonra Antigravity'yi yeniden başlat.
 
 ```json
 {
