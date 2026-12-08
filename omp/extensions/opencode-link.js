@@ -131,7 +131,7 @@ async function oc(path, dir, body) {
 
 async function zenModels() {
 	const { providers } = await (await fetch(`${BASE}/config/providers`, { signal: QUICK() })).json();
-	return providers.find(p => p.id === "opencode")?.models ?? {};
+	return providers.find(p => p.id === "9router")?.models ?? {};
 }
 
 const textOf = content =>
@@ -285,7 +285,7 @@ async function run(stream, model, context, options) {
 		sentAt = Date.now();
 		await oc(`/session/${sid}/prompt_async`, dir, {
 			messageID: mine,
-			model: { providerID: "opencode", modelID: model.id },
+			model: { providerID: "9router", modelID: model.id },
 			system: SYSTEM,
 			variant,
 			parts: [{ type: "text", text }],
@@ -470,17 +470,19 @@ async function run(stream, model, context, options) {
 // OpenCode's effort variants (its Default/Low/High/Max picker) as omp thinking levels; omp clamps the chosen
 // level to these and passes it as options.reasoning
 const EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max"];
+// 9router free lanes: oc/<model> (free pool) and ocz/<model>-free (Zen account lane)
+const FREE = /^ocz?\/(big-pickle|.+-free)$|^free-chain$/;
 // Tern's model picker badges each row with the provider id's initials ("tern-mcp" -> TM; Tern has no custom
 // provider logos); the name shows under the list and in the status line
-const row = (id, name, contextWindow = 200000, maxTokens = 32000, efforts = []) => ({
+const row = (id, name, contextWindow, maxTokens, efforts = []) => ({
 	id,
 	name: `🌉 TernMCP-${name}`,
 	reasoning: efforts.length > 0,
 	...(efforts.length && { thinking: { mode: "effort", efforts } }),
 	input: ["text"],
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-	contextWindow,
-	maxTokens,
+	contextWindow: contextWindow || 200000, // OpenCode reports limit 0 for 9router rows; omp drops 0-context rows
+	maxTokens: maxTokens || 32000,
 });
 
 export default function (pi) {
@@ -494,13 +496,13 @@ export default function (pi) {
 			return stream;
 		},
 		// used until the live list below loads
-		models: [row("big-pickle", "Big Pickle"), row("deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash Free", 200000, 32000, ["low", "high", "max"])],
-		// OpenCode Zen's free models as OpenCode itself lists them (omp caches this for 24 h)
+		models: [row("oc/big-pickle", "oc/big-pickle", 200000, 32000)],
+		// only OpenCode's 9router models that are free (what ~/.config/opencode/opencode.json lists); omp caches this for 24 h
 		async fetchDynamicModels() {
 			try {
 				if (!(await ensureServer())) throw new Error(`OpenCode server not running on ${BASE}`);
 				const rows = Object.values(await zenModels())
-					.filter(m => m.status === "active" && !m.cost?.input && !m.cost?.output)
+					.filter(m => m.status === "active" && !m.cost?.input && !m.cost?.output && FREE.test(m.id))
 					.map(m => row(m.id, m.name, m.limit?.context, m.limit?.output, EFFORTS.filter(e => m.variants?.[e])));
 				log("models", { count: rows.length });
 				return rows;

@@ -1,7 +1,7 @@
 """Health check for the Tern <-> OpenCode link: TernMCP server, opencode-link.js, plugin/tern.js and the
 OpenCode server on 127.0.0.1:6274. Reads state and logs only; sends no model request.
 
-Run:  python doctor.py [--hours N]      N = how far back the logs are read (default 24)
+Run:  python doctor.py [--hours N] [--fix]   N = log lookback hours (default 24); --fix applies safe repairs
 Exit code 1 when something is broken (HATA lines); UYARI lines alone exit 0.
 
 The shared log (logs/tern-link.jsonl) has one JSON object per line: t (local time), src, pid, level, event.
@@ -11,7 +11,7 @@ The shared log (logs/tern-link.jsonl) has one JSON object per line: t (local tim
                                  cancelled, bad_json, bad_request, send_failed, bench_write_failed, stop
   src=plugin  plugin/tern.js     config (what OpenCode got per directory), config_error (a skipped file)
 """
-import glob, json, msvcrt, os, re, shutil, subprocess, sys, time, urllib.request
+import glob, hashlib, json, msvcrt, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from collections import Counter
 from datetime import datetime, timedelta
 
@@ -23,6 +23,7 @@ SERVER = os.path.join(HERE, "server.py")
 LOG = os.environ.get("TERN_LINK_LOG") or os.path.join(HERE, "logs", "tern-link.jsonl")
 OC_DATA = os.path.join(HOME, ".local", "share", "opencode")
 HOURS = float(sys.argv[sys.argv.index("--hours") + 1]) if "--hours" in sys.argv else 24
+FIX = "--fix" in sys.argv  # apply safe fixes: sync copies, start dead services, update 9router/wreq-js
 SINCE = datetime.now() - timedelta(hours=HOURS)
 STUCK_MINUTES = 15  # longer than any call may run (TernMCP: 10 min)
 marks = Counter()  # how many lines of each kind were printed
@@ -102,18 +103,21 @@ def opencode():
     for path in (os.path.join(HOME, ".config", "opencode", "plugin", "tern.js"), SERVER):
         if started and os.path.isfile(path) and datetime.fromtimestamp(os.path.getmtime(path)) > started:
             say("UYARI", f"{os.path.basename(path)} sunucu açıldıktan sonra değişmiş: sunucu yeniden başlatılana kadar eski hali çalışır")
-    cfg = get("/config") or {}
+    cfg = get(f"/config?directory={urllib.parse.quote(HOME)}") or {}
     say("ok" if cfg.get("snapshot") is False else "HATA",
         f"snapshot: {cfg.get('snapshot')} (false olmalı; açıkken büyük klasörde her mesaj dakikalar sürer)")
-    cmd = ((cfg.get("mcp") or {}).get("TernMCP") or {}).get("command") or []
-    say("ok" if len(cmd) > 1 and os.path.isfile(cmd[1]) else "HATA",
-        f"TernMCP komutu: {' '.join(cmd) or 'yok (plugin/tern.js yüklenmemiş)'}")
-    mcp = get("/mcp") or {}
-    status = (mcp.get("TernMCP") or {}).get("status")
-    say("ok" if status == "connected" else "HATA", f"MCP TernMCP: {status or 'listede yok'} {(mcp.get('TernMCP') or {}).get('error', '')}")
-    for name, st in mcp.items():
-        if name != "TernMCP" and st.get("status") not in ("connected", "disabled"):
-            say("bilgi", f"MCP {name}: {st.get('status')} {str(st.get('error', ''))[:80]} (programı kapalıysa normal)")
+    # V2'de /config transform registry'yi yansıtmaz (mcp bölümü yok); TernMCP kaydı
+    # plugin'in tern-link.jsonl'daki config olayından doğrulanır.
+    rows = read_log() or []
+    loaded = [e for e in rows if e["src"] == "plugin" and e["event"] == "config"]
+    terncmd = (loaded[-1].get("ternmcp") or "") if loaded else ""
+    say("ok" if terncmd else "HATA",
+        f"TernMCP komutu (plugin config kaydı): {terncmd or 'yok (plugin/tern.js yüklenmemiş)'}")
+    mcp = get(f"/mcp?directory={urllib.parse.quote(HOME)}") or {}
+    if isinstance(mcp, dict) and mcp:
+        for name, st in mcp.items():
+            if isinstance(st, dict):
+                say("bilgi", f"MCP {name}: {st.get('status')} {str(st.get('error', ''))[:80]}")
     locks = glob.glob(os.path.join(OC_DATA, "snapshot", "*", "index.lock")) + \
         glob.glob(os.path.join(OC_DATA, "snapshot", "*", "*", "index.lock"))
     for lock in locks:
@@ -217,8 +221,211 @@ def opencode_log():
         print(f"          {line}")
 
 
+
+def _dlog(msg):
+    try:
+        os.makedirs(os.path.join(HERE, "logs"), exist_ok=True)
+        with open(os.path.join(HERE, "logs", "doctor.log"), "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {msg}\n")
+    except OSError:
+        pass
+
+
+def _get2(url, headers=None, timeout=15):
+    try:
+        req = urllib.request.Request(url, headers=headers or {})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read().decode("utf-8", "replace") or "{}")
+    except Exception:
+        return None, {}
+
+
+def _ver_tuple(v):
+    parts = [int(x) for x in re.findall(r"\d+", str(v or ""))[:3]]
+    return tuple(parts + [0] * (3 - len(parts)))
+
+
+def _npm_latest(pkg):
+    try:
+        r = subprocess.run(["cmd", "/c", "npm", "view", pkg, "version"], capture_output=True, text=True, timeout=40)
+        v = r.stdout.strip().splitlines()
+        return v[0].strip() if r.returncode == 0 and v else None
+    except Exception:
+        return None
+
+
+def _pkg_version(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f).get("version")
+    except (OSError, ValueError):
+        return None
+
+
+def _port_pids(port):
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                            f"(Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue).OwningProcess | Sort-Object -Unique"],
+                           capture_output=True, text=True, timeout=30)
+        return [int(x) for x in r.stdout.split() if x.strip().isdigit()]
+    except Exception:
+        return []
+
+
+def _kill_port(port):
+    for pid in _port_pids(port):
+        subprocess.run(["powershell", "-NoProfile", "-Command", f"Stop-Process -Id {pid} -Force -ErrorAction SilentlyContinue"], timeout=30)
+        _dlog(f"killed pid {pid} on port {port}")
+
+
+def _start_detached(argv, cwd=None):
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.Popen(argv, cwd=cwd, creationflags=flags, close_fds=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def _node_ok(path):
+    try:
+        return subprocess.run(["node", "--check", path], capture_output=True, timeout=30).returncode == 0
+    except Exception:
+        return None
+
+
+def updates():
+    print("Güncellemeler / kendi kendini onarma")
+    # 1) plugin load failures since the serve started (OpenCode update breaking tern.js)
+    fails = 0
+    last_fail = ""
+    try:
+        with open(os.path.join(OC_DATA, "log", "opencode.log"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if "failed to load plugin" not in line or "tern.js" not in line:
+                    continue
+                stamp = re.match(r"timestamp=(\S+)", line)
+                try:
+                    when = datetime.fromisoformat(stamp[1]).astimezone().replace(tzinfo=None)
+                except (TypeError, ValueError, AttributeError):
+                    continue
+                if started and when >= started:
+                    fails += 1
+                    last_fail = f"{when:%Y-%m-%d %H:%M}"
+    except OSError:
+        pass
+    if fails:
+        say("HATA", f"plugin/tern.js sunucu açıldığından beri {fails} kez yüklenemedi (son {last_fail}). "
+                    "OpenCode plugin API'si değişmiş olabilir; Open9 README 'OpenCode güncellemesi kırarsa' bölümüne bak.")
+    else:
+        say("ok", "plugin yükleme hatası yok (sunucu açılışından beri)")
+
+    # 2) file format + installed/repo copy sync
+    tern_inst = os.path.join(HOME, ".config", "opencode", "plugin", "tern.js")
+    tern_repo = r"D:\Github\Tern-MCP\opencode\plugin\tern.js"
+    link_inst = os.path.join(HOME, ".omp", "agent", "extensions", "opencode-link.js")
+    link_repo = r"D:\Github\Tern-MCP\omp\extensions\opencode-link.js"
+    shim_py = r"C:\Github\Open9\footer-shim.py"
+    for label, path, needles in (
+        ("tern.js (kurulu)", tern_inst, ("export default", '"tern-link"')),
+        ("opencode-link.js (kurulu)", link_inst, ("free-chain", "ocz?")),
+    ):
+        try:
+            content = open(path, encoding="utf-8").read()
+            missing = [n for n in needles if n not in content]
+            say("HATA" if missing else "ok", f"{label}: {'eksik: ' + ', '.join(missing) if missing else 'format/bicerim tamam'}")
+        except OSError:
+            say("HATA", f"{label}: okunamadı: {path}")
+        chk = _node_ok(path)
+        if chk is False:
+            say("HATA", f"{label}: node --check başarısız")
+    for label, inst_path, repo_path in (("tern.js", tern_inst, tern_repo), ("opencode-link.js", link_inst, link_repo)):
+        if not (os.path.isfile(inst_path) and os.path.isfile(repo_path)):
+            continue
+        if _sha(inst_path) == _sha(repo_path):
+            say("ok", f"{label}: kurulu/repo kopyaları aynı")
+        elif FIX:
+            shutil.copy2(repo_path, inst_path)
+            _dlog(f"synced {label}: repo -> kurulu kopya")
+            say("ok", f"{label}: kopya farkı eşitlendi (repo -> kurulu)")
+            if label == "tern.js":
+                say("UYARI", "tern.js değişti: OpenCode serve yeniden başlatılana kadar eski plugin çalışır (elle restart)")
+        else:
+            say("UYARI", f"{label}: kurulu/repo kopyaları farklı (doctor --fix eşitler)")
+
+    # 3) OpenCode serve + footer shim heath (start them only when dead and --fix)
+    if not get("/global/health"):
+        if FIX:
+            _start_detached(["cmd", "/c", "opencode serve --port 6274 --hostname 127.0.0.1"], cwd=HOME)
+            time.sleep(3)
+            _dlog("started opencode serve on 6274")
+            say("ok" if get("/global/health") else "HATA", "opencode serve başlatıldı" if get("/global/health") else "opencode serve başlatılamadı")
+        else:
+            say("UYARI", "opencode serve 6274 cevap vermiyor (yukarıdaki OpenCode bölümüne bak)")
+    s, mj = _get2("http://127.0.0.1:20129/v1/models")
+    shim_ids = [m.get("id") for m in mj.get("data", [])] if isinstance(mj, dict) else []
+    if s == 200 and "free-chain" in shim_ids:
+        say("ok", "footer-shim (20129) çalışıyor, free-chain listede")
+    elif FIX and os.path.isfile(shim_py):
+        _start_detached([sys.executable, shim_py], cwd=r"C:\Github\Open9")
+        time.sleep(2)
+        s, mj = _get2("http://127.0.0.1:20129/v1/models")
+        shim_ids = [m.get("id") for m in mj.get("data", [])] if isinstance(mj, dict) else []
+        _dlog("started footer-shim on 20129")
+        say("ok" if s == 200 and "free-chain" in shim_ids else "HATA", "footer-shim başlatıldı" if s == 200 else "footer-shim başlatılamadı")
+    else:
+        say("UYARI", "footer-shim (20129) cevap vermiyor ya da free-chain listede yok (doctor --fix başlatır)")
+    try:
+        oc_cfg = json.load(open(os.path.join(HOME, ".config", "opencode", "opencode.json"), encoding="utf-8"))
+        base_url = ((oc_cfg.get("provider") or {}).get("9router") or {}).get("options", {}).get("baseURL", "")
+        say("ok" if "20129" in base_url else "UYARI", f"OpenCode 9router baseURL: {base_url}")
+    except (OSError, ValueError):
+        say("UYARI", "opencode.json okunamadı, baseURL kontrol edilemedi")
+
+    # 4) 9router + wreq-js versions (report; --fix updates and restarts 9router)
+    nine_pkg = os.path.join(os.environ.get("APPDATA", ""), "npm", "node_modules", "9router", "package.json")
+    nine_local = _pkg_version(nine_pkg)
+    wreq_pkg = os.path.join(os.environ.get("APPDATA", ""), "9router", "runtime", "node_modules", "wreq-js", "package.json")
+    wreq_local = _pkg_version(wreq_pkg)
+    nine_latest = _npm_latest("9router")
+    wreq_latest = _npm_latest("wreq-js")
+    nine_behind = bool(nine_local and nine_latest and _ver_tuple(nine_local) < _ver_tuple(nine_latest))
+    wreq_behind = bool(wreq_local and wreq_latest and _ver_tuple(wreq_local) < _ver_tuple(wreq_latest))
+    say("UYARI" if nine_behind else "ok", f"9router: kurulu {nine_local or '?'}"
+        + (f", en güncel {nine_latest} (doctor --fix günceller + restart)" if nine_behind else ", güncel" if nine_latest else ""))
+    say("UYARI" if wreq_behind else "ok", f"wreq-js (runtime): kurulu {wreq_local or '?'}"
+        + (f", en güncel {wreq_latest} (doctor --fix günceller + restart)" if wreq_behind else ", güncel" if wreq_latest else ""))
+    if FIX and (nine_behind or wreq_behind):
+        _kill_port(20128)
+        time.sleep(1)
+        if nine_behind:
+            subprocess.run(["cmd", "/c", "npm", "install", "-g", "9router@latest"], capture_output=True, timeout=600)
+            _dlog(f"9router updated to {nine_latest}")
+        if wreq_behind:
+            rt = os.path.dirname(os.path.dirname(wreq_pkg))
+            subprocess.run(["cmd", "/c", "npm", "update", "wreq-js"], cwd=rt, capture_output=True, timeout=300)
+            _dlog(f"wreq-js updated to {wreq_latest}")
+        subprocess.run(["cmd", "/c", r"C:\Github\Open9\stack.bat", "start"], capture_output=True, timeout=120)
+        time.sleep(3)
+        s2, _ = _get2("http://127.0.0.1:20128/v1/models")
+        say("ok" if s2 == 200 else "HATA", "9router güncellenip yeniden başlatıldı" if s2 == 200 else "9router restart sonrası cevap vermiyor: stack.bat start ile başlat")
+
+    # 5) combo presence (admin token; no model request is sent)
+    try:
+        data_dir = os.path.join(os.environ.get("APPDATA", ""), "9router")
+        mid = open(os.path.join(data_dir, "machine-id"), encoding="utf-8").read().strip()
+        sec = open(os.path.join(data_dir, "auth", "cli-secret"), encoding="utf-8").read().strip()
+        tok = hashlib.sha256((mid + "9r-cli-auth" + sec).encode()).hexdigest()[:16]
+        s, combos = _get2("http://127.0.0.1:20128/api/combos", headers={"x-9r-cli-token": tok})
+        combo = next((c for c in combos.get("combos", []) if c.get("name") == "free-chain"), None)
+        say("ok" if combo else "UYARI", f"combo free-chain: {len(combo['models'])} halka" if combo else "combo free-chain bulunamadı")
+    except Exception:
+        say("bilgi", "combo kontrolü yapılamadı (9router kapalı olabilir)")
+
+
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-for section in (files, ternmcp, opencode, logs, opencode_log):
+for section in (files, ternmcp, opencode, logs, opencode_log, updates):
     section()
 print(f"\nSONUÇ: {marks['HATA']} hata, {marks['UYARI']} uyarı" + ("" if marks["HATA"] or marks["UYARI"] else " (sorun yok)"))
 sys.exit(1 if marks["HATA"] else 0)
