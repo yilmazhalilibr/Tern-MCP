@@ -19,6 +19,7 @@ $files = [ordered]@{
     "TernMCP\omp-overlay.yml"         = "TernMCP\omp-overlay.yml"
     "opencode\plugin\tern.js"         = ".config\opencode\plugin\tern.js"
     "omp\extensions\opencode-link.js" = ".omp\agent\extensions\opencode-link.js"
+    "omp\extensions\antigravity-link.js" = ".omp\agent\extensions\antigravity-link.js"
 }
 # models.txt (your TernMCP model list) is never shipped, so an update keeps it
 foreach ($f in $files.GetEnumerator()) {
@@ -71,5 +72,5 @@ if ($To -eq $env:USERPROFILE) {
 }
 
 Write-Host ""
-Write-Host "Kuruldu. Tern'de yeni oturum ac: model listesinde 'tern-mcp' (TM) gorunur."
+Write-Host "Kuruldu. Tern'de yeni oturum ac: model listesinde 'tern-mcp' (TM) ve 'antigravity' (A) gorunur."
 Write-Host "Kontrol: python `"$To\TernMCP\doctor.py`""

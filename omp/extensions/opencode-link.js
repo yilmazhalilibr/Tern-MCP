@@ -134,6 +134,14 @@ async function zenModels() {
 	return providers.find(p => p.id === "9router")?.models ?? {};
 }
 
+const cleanId = id => id.replace(/^ocz?\//, "");
+function resolveModelId(id, models) {
+	if (models?.[id]) return id;
+	if (models?.[`oc/${id}`]) return `oc/${id}`;
+	if (models?.[`ocz/${id}`]) return `ocz/${id}`;
+	return id;
+}
+
 const textOf = content =>
 	typeof content === "string"
 		? content
@@ -277,15 +285,17 @@ async function run(stream, model, context, options) {
 		}
 		// Tern's thinking level, already clamped by omp to the model's variants. off: a model's "none" variant
 		// if it has one (OpenCode's Default still thinks there), else Default
+		const zm = await zenModels().catch(() => ({}));
+		const modelID = resolveModelId(model.id, zm);
 		variant =
 			options?.reasoning ??
-			(options?.disableReasoning && (await zenModels())[model.id]?.variants?.none ? "none" : undefined);
+			(options?.disableReasoning && zm[modelID]?.variants?.none ? "none" : undefined);
 		const text = promptFor(context.messages, fresh);
 		mine = messageId();
 		sentAt = Date.now();
 		await oc(`/session/${sid}/prompt_async`, dir, {
 			messageID: mine,
-			model: { providerID: "9router", modelID: model.id },
+			model: { providerID: "9router", modelID },
 			system: SYSTEM,
 			variant,
 			parts: [{ type: "text", text }],
@@ -496,14 +506,22 @@ export default function (pi) {
 			return stream;
 		},
 		// used until the live list below loads
-		models: [row("oc/big-pickle", "oc/big-pickle", 200000, 32000)],
+		models: [row("big-pickle", "big-pickle", 200000, 32000)],
 		// only OpenCode's 9router models that are free (what ~/.config/opencode/opencode.json lists); omp caches this for 24 h
 		async fetchDynamicModels() {
 			try {
 				if (!(await ensureServer())) throw new Error(`OpenCode server not running on ${BASE}`);
-				const rows = Object.values(await zenModels())
-					.filter(m => m.status === "active" && !m.cost?.input && !m.cost?.output && FREE.test(m.id))
-					.map(m => row(m.id, m.name, m.limit?.context, m.limit?.output, EFFORTS.filter(e => m.variants?.[e])));
+				const byBase = new Map();
+				for (const m of Object.values(await zenModels())) {
+					if (m.status !== "active" || m.cost?.input || m.cost?.output || !FREE.test(m.id)) continue;
+					const base = cleanId(m.id);
+					const prev = byBase.get(base);
+					// deduplicate oc/ vs ocz/: always prefer oc/ (footer-shim auto-falls back to ocz/ on 429/502/503)
+					if (!prev || (m.id.startsWith("oc/") && !prev.id.startsWith("oc/"))) byBase.set(base, m);
+				}
+				const rows = [...byBase.entries()]
+					.sort(([a], [b]) => (a === "free-chain" ? -1 : b === "free-chain" ? 1 : a.localeCompare(b)))
+					.map(([base, m]) => row(base, cleanId(m.name || base), m.limit?.context, m.limit?.output, EFFORTS.filter(e => m.variants?.[e])));
 				log("models", { count: rows.length });
 				return rows;
 			} catch (error) {

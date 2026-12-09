@@ -16,6 +16,12 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 # newest first. kind: new | fix | change. Each item: (kind, Turkish, English)
 CHANGES = [
+    ("1.3.0", "2026-12-09", [
+        ("new", "Antigravity modelleri Tern'de: `antigravity` sağlayıcısı — Gemini 4 Hydrogen/Neon/Carbon, Claude Opus/Sonnet 5.5, Gemini 3.x Antigravity'nin yerel dil sunucusundan",
+         "Antigravity models in Tern: the `antigravity` provider — Gemini 4 Hydrogen/Neon/Carbon, Claude Opus/Sonnet 5.5, Gemini 3.x from Antigravity's local language server"),
+        ("new", "Antigravity kapalıyken headless dil sunucusu otomatik başlar; her Tern oturumu bir Antigravity konuşması olarak sürer",
+         "The headless language server starts automatically when Antigravity is closed; each Tern session continues as one Antigravity conversation"),
+    ]),
     ("1.2.0", "2026-11-30", [
         ("new", "Antigravity desteği: Kur.cmd TernMCP'yi Antigravity'nin MCP ayarına kendisi ekler",
          "Antigravity support: Kur.cmd adds TernMCP to Antigravity's MCP settings by itself"),
