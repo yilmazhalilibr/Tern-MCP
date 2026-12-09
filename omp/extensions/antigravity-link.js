@@ -24,7 +24,7 @@ const CONV = "product.v1.ConversationService";
 const IDE_VERSION = process.env.ANTIGRAVITY_IDE_VERSION || "2.39.0";
 // tests point this at a fake language server; empty = discover via the daemon dir / autostart
 const LS_BASE_OVERRIDE = process.env.ANTIGRAVITY_LINK_BASE || "";
-// print runs (TernMCP's own omp calls, scripts) must never start the server
+// true for one-shot `omp -p` runs (TernMCP's server.py/doctor.py, scripts); they skip the session_start pre-warm
 const PRINT = process.argv.some(arg => arg === "-p" || arg === "--print");
 const sessions = new Map(); // omp session id -> { id, dir, emitted } of its Antigravity conversation
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -168,7 +168,6 @@ async function ensureLs() {
 		lsCache = found;
 		return found;
 	}
-	if (PRINT) return null;
 	const bin = findLsBin();
 	if (!bin) {
 		log("ls", { found: false, error: "language_server.exe not found" }, "error");
