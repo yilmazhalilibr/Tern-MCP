@@ -132,10 +132,16 @@ async function ternSetup(ctx) {
           name: c.name,
           description: c.description,
           execute: async ({ sessionID, prompt, delivery }) => {
+            const arg = (prompt?.text ?? "").trim()
+            const text = c.template.includes("$ARGUMENTS")
+              ? c.template.replaceAll("$ARGUMENTS", arg)
+              : arg
+                ? `${c.template.trimEnd()}\n\n${arg}`
+                : c.template
             await ctx.session.prompt({
               ...prompt,
               sessionID,
-              text: c.template.replaceAll("$ARGUMENTS", prompt?.text ?? ""),
+              text,
               delivery,
             })
           },

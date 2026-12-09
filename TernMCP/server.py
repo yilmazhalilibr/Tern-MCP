@@ -47,6 +47,7 @@ RUN_LOCK = os.path.join(HERE, "run.lock")
 LOG = os.environ.get("TERN_LINK_LOG") or os.path.join(HERE, "logs", "tern-link.jsonl")
 # stack frames, Bun's source excerpts and warnings in omp's stderr are noise to the client
 NOISE = re.compile(r"\s*(at |Warning:|\d+ \||\^+\s*$)")
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 out_lock = threading.Lock()
 calls = {}  # tools/call in progress: request id -> {"proc": its omp process or None, "cancelled": bool}
 
@@ -152,7 +153,8 @@ def pick_model(model):
 
 def kill_tree(p):
     # omp's children (bash, subagents, MCP servers) outlive a plain kill and would keep working
-    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True,
+                   stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
 
 
 def run_omp(cmd, deadline, state):
@@ -162,7 +164,7 @@ def run_omp(cmd, deadline, state):
     with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out, \
             tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err:
         try:
-            p = subprocess.Popen(cmd, stdout=out, stderr=err, stdin=subprocess.DEVNULL)
+            p = subprocess.Popen(cmd, stdout=out, stderr=err, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
         except FileNotFoundError:
             raise RuntimeError(f"{cmd[0]} not found on PATH") from None
         state["proc"] = p

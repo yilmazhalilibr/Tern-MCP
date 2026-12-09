@@ -9,8 +9,8 @@ foreach ($cmd in "python", "omp", "opencode") {
     }
 }
 $oc = Get-Command opencode -ErrorAction SilentlyContinue
-if ($oc -and -not ((& opencode --version) -match '^1\.')) {
-    Write-Warning "OpenCode $(& opencode --version) bulundu; eklenti 1.x ister:  npm i -g opencode-ai@1"
+if ($oc -and -not ((& opencode --version) -match '^(opencode v?)?[12]\.')) {
+    Write-Warning "OpenCode $(& opencode --version) bulundu; beklenmeyen surum (1.x / 2.x desteklenir)."
 }
 
 $files = [ordered]@{
